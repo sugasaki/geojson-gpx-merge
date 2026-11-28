@@ -219,6 +219,16 @@ describe('mergeGpxTexts', () => {
     expect(doc.documentElement.lastElementChild).toBe(extensions);
   });
 
+  it('メタデータのないトラックに名前つきルートを連結しても名前を保持する', () => {
+    const doc = parseGpx(mergeGpxTexts([
+      '<gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg><trkpt lat="35" lon="139"/></trkseg></trk></gpx>',
+      '<gpx xmlns="http://www.topografix.com/GPX/1/1"><rte><name>Route</name><rtept lat="36" lon="140"/></rte></gpx>',
+    ]));
+    expect(doc.querySelector('trk > name')?.textContent).toBe('Route');
+    expect(doc.querySelectorAll('trkseg')).toHaveLength(1);
+    expect(doc.querySelectorAll('trkpt')).toHaveLength(2);
+  });
+
   it('namespaceプレフィックスが衝突する場合エラーを投げる', () => {
     const gpxA = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="A"

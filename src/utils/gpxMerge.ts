@@ -134,7 +134,7 @@ export function mergeGpxTexts(gpxTexts: string[]): string {
 
   for (const m of metadataElements) gpx += `  ${m}\n`;
   for (const w of wptElements) gpx += `  ${w}\n`;
-  const lineMetaElements = trkMetaCaptured ? trkMetaElements : routeMetaElements;
+  const lineMetaElements = trkMetaElements.length > 0 ? trkMetaElements : routeMetaElements;
   if (trkptElements.length > 0 || lineMetaElements.length > 0) {
     gpx += `  <trk>\n`;
     for (const meta of lineMetaElements) gpx += `    ${meta}\n`;
