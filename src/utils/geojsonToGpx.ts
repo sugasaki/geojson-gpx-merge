@@ -1,6 +1,6 @@
 import { GeoJSON, GeoJSONFeature } from '@/store/geojsonStore';
 
-function featureToTrksegs(feature: GeoJSONFeature): string[] {
+function featureToTrkpts(feature: GeoJSONFeature): string[] {
   let segments: number[][][] = [];
   if (feature.geometry.type === 'LineString') {
     segments = [feature.geometry.coordinates];
@@ -9,13 +9,11 @@ function featureToTrksegs(feature: GeoJSONFeature): string[] {
   } else {
     return [];
   }
-  return segments.map(seg =>
-    `<trkseg>\n` +
+  return segments.flatMap(seg =>
     seg.map(coord => {
       const [lon, lat, ele] = coord;
       return `<trkpt lat="${lat}" lon="${lon}">${typeof ele === 'number' ? `\n  <ele>${ele}</ele>` : ''}\n</trkpt>`;
-    }).join('\n') +
-    `\n</trkseg>`
+    })
   );
 }
 
@@ -53,7 +51,7 @@ export type GpxExportResult = {
 };
 
 export function geojsonToGpx(fc: GeoJSON): GpxExportResult {
-  const trksegs: string[] = [];
+  const trkpts: string[] = [];
   const wpts: string[] = [];
   const skippedTypes = new Set<string>();
 
@@ -61,13 +59,13 @@ export function geojsonToGpx(fc: GeoJSON): GpxExportResult {
     if (!SUPPORTED_GPX_TYPES.has(feature.geometry.type)) {
       skippedTypes.add(feature.geometry.type);
     }
-    trksegs.push(...featureToTrksegs(feature));
+    for (const point of featureToTrkpts(feature)) trkpts.push(point);
     wpts.push(...featureToWpts(feature));
   }
 
   let body = '';
-  if (trksegs.length > 0) {
-    body += `<trk>\n${trksegs.join('\n')}\n</trk>\n`;
+  if (trkpts.length > 0) {
+    body += `<trk>\n<trkseg>\n${trkpts.join('\n')}\n</trkseg>\n</trk>\n`;
   }
   body += wpts.join('\n');
   if (wpts.length > 0) body += '\n';

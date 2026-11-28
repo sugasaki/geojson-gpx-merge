@@ -10,6 +10,7 @@ This is a React application that allows you to merge GeoJSON and GPX files, visu
 - Visualize the elevation (Z value) of merged GeoJSON as a graph
 - Hovering over the graph displays a marker at the corresponding point on the map
 - Download merged data as GeoJSON or GPX
+- GPX downloads join routes and track segments into one continuous track segment, following the file list order and point order within each file. Gaps between endpoints are connected by straight lines; reorder input files before downloading as needed.
 - Delete files, reorder, and download functionality
 
 ## Usage
