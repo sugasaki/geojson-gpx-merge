@@ -79,6 +79,7 @@ interface MapViewProps {
 
 export default function MapView({ hoveredIndex }: MapViewProps) {
   const mergedGeojson = useGeojsonStore((s) => s.mergedGeojson);
+  const isLoading = useGeojsonStore((s) => s.isLoading);
   const mapRef = useRef<MapRef>(null);
 
   // GeoJSON領域でバウンド
@@ -111,8 +112,10 @@ export default function MapView({ hoveredIndex }: MapViewProps) {
   }, [mergedGeojson, hoveredIndex]);
 
   return (
-    <div
-      className="w-full h-[40vh] sm:h-[60vh] md:h-[70vh] lg:h-[80vh] xl:h-[85vh] max-w-full rounded shadow overflow-hidden"
+    <section
+      aria-label="地図エリア"
+      aria-busy={isLoading}
+      className="relative w-full h-[40vh] sm:h-[60vh] md:h-[70vh] lg:h-[80vh] xl:h-[85vh] max-w-full rounded shadow overflow-hidden"
       style={{ minHeight: 240 }}
     >
       <Map
@@ -135,6 +138,15 @@ export default function MapView({ hoveredIndex }: MapViewProps) {
           </Source>
         )}
       </Map>
-    </div>
+      {isLoading && (
+        <div className="absolute inset-0 z-20 flex cursor-wait items-center justify-center bg-white/75 p-4 backdrop-blur-sm">
+          <div role="status" aria-live="polite" className="w-full max-w-sm rounded-xl border border-blue-100 bg-white px-6 py-5 text-center shadow-lg">
+            <span aria-hidden="true" className="mx-auto mb-4 block h-10 w-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600 motion-reduce:animate-none" />
+            <p className="text-lg font-semibold text-blue-900">読み込み中…</p>
+            <p className="mt-2 text-sm leading-relaxed text-gray-600">ファイルを読み込んでいます。<br />地図とグラフの更新までお待ちください。</p>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
