@@ -13,7 +13,7 @@ This is a React application that allows you to merge GeoJSON and GPX files, visu
 - GPX downloads join routes and track segments into one continuous track segment, following the file list order and point order within each file. Gaps between endpoints are connected by straight lines; reorder input files before downloading as needed.
 - Delete files, reorder, and download functionality
 - Mixed GPX and GeoJSON uploads are included in GPX downloads in the file list order, preserving the original GPX point details.
-- While importing files, a spinner, file count, current filename, and progress bar are shown. File changes and downloads are disabled until the map and chart have been updated; unreadable files are reported without discarding successful imports.
+- While importing files, a spinner, file count, current filename, and progress bar are shown, with a loading overlay over the map. File changes and downloads are disabled until the map and chart have been updated; unreadable files are reported without discarding successful imports.
 
 ## Usage
 
