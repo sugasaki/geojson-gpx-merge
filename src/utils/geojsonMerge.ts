@@ -1,4 +1,4 @@
-import { GeoJSON } from '@/store/geojsonStore';
+import type { GeoJSON } from '@/store/geojsonStore';
 
 /**
  * 複数のGeoJSON FeatureCollectionを1つのFeatureCollectionに結合
