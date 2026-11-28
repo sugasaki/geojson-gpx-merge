@@ -15,7 +15,10 @@ jobs:
         with:
           node-version: 22.12.0
       - name: Install pnpm
-        run: npm install -g pnpm
+        run: |
+          PNPM_SPEC=$(node -p 'require("./package.json").packageManager')
+          npm install -g "$PNPM_SPEC"
+          pnpm --version
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Type check

@@ -16,6 +16,7 @@ export function mergeGpxTexts(gpxTexts: string[]): string {
   const routeMetaElements: string[] = [];
   const trkptElements: string[] = [];
   const segmentExtensions: string[] = [];
+  const rootExtensions: string[] = [];
   const wptElements: string[] = [];
   const metadataElements: string[] = [];
 
@@ -107,6 +108,10 @@ export function mergeGpxTexts(gpxTexts: string[]): string {
         routeMetaCaptured = true;
       } else if (tag === 'wpt') {
         wptElements.push(nodeToString(el, gpxEl));
+      } else if (tag === 'extensions') {
+        for (const extension of Array.from(el.children)) {
+          rootExtensions.push(nodeToString(extension, gpxEl));
+        }
       }
     }
   }
@@ -144,6 +149,9 @@ export function mergeGpxTexts(gpxTexts: string[]): string {
     gpx += `  </trk>\n`;
   }
 
+  if (rootExtensions.length > 0) {
+    gpx += `  <extensions>${rootExtensions.join('\n')}</extensions>\n`;
+  }
   gpx += `</gpx>\n`;
   return gpx;
 }

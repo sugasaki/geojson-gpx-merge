@@ -207,6 +207,18 @@ describe('mergeGpxTexts', () => {
     expect(doc.querySelectorAll('trk')).toHaveLength(0);
   });
 
+  it('単独GPXの再出力でもgpx直下のextensionsを失わない', () => {
+    const input = `<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:ext="urn:test" version="1.1">
+      <trk><trkseg><trkpt lat="35" lon="139"/></trkseg></trk>
+      <extensions><ext:courseId>course-123</ext:courseId></extensions>
+    </gpx>`;
+    const doc = parseGpx(mergeGpxTexts([input]));
+    const extensions = doc.querySelector('gpx > extensions');
+    expect(extensions?.getElementsByTagNameNS('urn:test', 'courseId')[0]?.textContent)
+      .toBe('course-123');
+    expect(doc.documentElement.lastElementChild).toBe(extensions);
+  });
+
   it('namespaceプレフィックスが衝突する場合エラーを投げる', () => {
     const gpxA = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="A"
