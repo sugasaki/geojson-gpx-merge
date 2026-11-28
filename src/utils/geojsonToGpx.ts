@@ -28,7 +28,7 @@ function featureToWpts(feature: GeoJSONFeature): string[] {
   if (typeof type === 'string' && type) wpt += `\n  <type>${escapeXml(type)}</type>`;
   const extensionsXml = feature.properties?._extensionsXml;
   if (typeof extensionsXml === 'string' && extensionsXml) {
-    wpt += `\n  <extensions>\n    ${extensionsXml}\n  </extensions>`;
+    wpt += `\n  <extensions xmlns:gpxx="http://www.garmin.com/xmlschemas/GpxExtensions/v3">\n    ${extensionsXml}\n  </extensions>`;
   }
   wpt += `\n</wpt>`;
   return [wpt];
@@ -72,8 +72,7 @@ export function geojsonToGpx(fc: GeoJSON): GpxExportResult {
 
   const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<gpx version="1.1" creator="gpx-merge"\n` +
-    `     xmlns="http://www.topografix.com/GPX/1/1"\n` +
-    `     xmlns:gpxx="http://www.garmin.com/xmlschemas/GpxExtensions/v3">\n` +
+    `     xmlns="http://www.topografix.com/GPX/1/1">\n` +
     body +
     `</gpx>\n`;
   return { gpx, skippedTypes: [...skippedTypes] };

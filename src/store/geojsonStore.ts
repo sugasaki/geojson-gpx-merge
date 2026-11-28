@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { mergeGeojsons } from '@/utils/geojsonMerge';
 
 export type GeoJSONFeature = {
   type: 'Feature';
@@ -14,16 +15,26 @@ export type GeoJSON = {
   features: GeoJSONFeature[];
 };
 
+export type GeoDataSource = {
+  geojson: GeoJSON;
+  rawGpxText?: string;
+};
+
 interface GeojsonState {
   mergedGeojson: GeoJSON | null;
-  setMergedGeojson: (fc: GeoJSON | null) => void;
-  rawGpxTexts: string[];
-  setRawGpxTexts: (texts: string[]) => void;
+  sources: GeoDataSource[];
+  setSources: (sources: GeoDataSource[]) => void;
+  isLoading: boolean;
+  setIsLoading: (loading: boolean) => void;
 }
 
 export const useGeojsonStore = create<GeojsonState>((set) => ({
   mergedGeojson: null,
-  setMergedGeojson: (fc) => set({ mergedGeojson: fc }),
-  rawGpxTexts: [],
-  setRawGpxTexts: (texts) => set({ rawGpxTexts: texts }),
+  sources: [],
+  setSources: (sources) => set({
+    sources,
+    mergedGeojson: mergeGeojsons(sources.map(source => source.geojson)),
+  }),
+  isLoading: false,
+  setIsLoading: (isLoading) => set({ isLoading }),
 }));
