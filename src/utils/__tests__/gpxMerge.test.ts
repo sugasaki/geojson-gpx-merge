@@ -235,6 +235,19 @@ describe('mergeGpxTexts', () => {
     expect(() => mergeGpxTexts([gpxA, gpxB])).toThrow('namespace prefix conflict');
   });
 
+  it('namespace URIのXML特殊文字をエスケープして再読み込みできる', () => {
+    const input = `<gpx xmlns="http://www.topografix.com/GPX/1/1"
+      xmlns:ext="https://example.org/?a=1&amp;b=2" version="1.1">
+      <trk><trkseg><trkpt lat="35" lon="139"><extensions><ext:value>42</ext:value></extensions></trkpt>
+        <trkpt lat="35.01" lon="139.01"/></trkseg></trk>
+    </gpx>`;
+    const output = mergeGpxTexts([input]);
+    const doc = parseGpx(output);
+    expect(doc.getElementsByTagNameNS('https://example.org/?a=1&b=2', 'value')[0]?.textContent)
+      .toBe('42');
+    expect(output.match(/xmlns:ext=/g)).toHaveLength(1);
+  });
+
   it('creator属性のXML特殊文字がエスケープされる', () => {
     const gpxSpecial = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="App &amp; Co"

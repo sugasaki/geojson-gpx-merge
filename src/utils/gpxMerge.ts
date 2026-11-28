@@ -118,7 +118,7 @@ export function mergeGpxTexts(gpxTexts: string[]): string {
 
   // namespace宣言を構築
   const nsDecls = Array.from(namespaces.entries())
-    .map(([name, value]) => `${name}="${value}"`)
+    .map(([name, value]) => `${name}="${escapeXmlAttr(value)}"`)
     .join('\n     ');
 
   // GPXドキュメントを構築
@@ -177,14 +177,14 @@ function nodeToString(el: Element, gpxRoot: Element): string {
   // ルート要素のデフォルトnamespace宣言を子要素から除去
   const defaultNs = gpxRoot.getAttribute('xmlns');
   if (defaultNs) {
-    str = str.replaceAll(` xmlns="${defaultNs}"`, '');
+    str = str.replaceAll(` xmlns="${escapeXmlAttr(defaultNs)}"`, '');
   }
 
   // ルート要素のプレフィックス付きnamespace宣言を子要素から除去
   for (let i = 0; i < gpxRoot.attributes.length; i++) {
     const attr = gpxRoot.attributes[i];
     if (attr.name.startsWith('xmlns:')) {
-      str = str.replaceAll(` ${attr.name}="${attr.value}"`, '');
+      str = str.replaceAll(` ${attr.name}="${escapeXmlAttr(attr.value)}"`, '');
     }
   }
 
