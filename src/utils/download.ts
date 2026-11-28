@@ -10,7 +10,7 @@ export function downloadGeoData(fc: GeoJSON, ext: 'geojson' | 'gpx', rawGpxTexts
   } else {
     let gpxText: string;
     if (rawGpxTexts.length > 0) {
-      // 元のGPX XMLをそのままマージ（情報欠落なし）
+      // 元のGPXの点情報を保持し、1つのトラック区間に連結
       gpxText = mergeGpxTexts(rawGpxTexts);
     } else {
       // GeoJSONのみの場合はGeoJSON→GPX変換

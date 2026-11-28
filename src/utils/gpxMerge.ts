@@ -1,10 +1,10 @@
 /**
  * 複数のGPX XMLテキストをXMLレベルでマージする
- * 元のデータ（extensions, namespace等）を完全に保持する
+ * ファイル順・XML内の順でルートとトラックの点を1つのtrksegに連結する。
+ * 点の子要素（標高・時刻・extensions等）とnamespaceを保持する。
  */
 export function mergeGpxTexts(gpxTexts: string[]): string {
   if (gpxTexts.length === 0) return '';
-  if (gpxTexts.length === 1) return gpxTexts[0];
 
   const parser = new DOMParser();
 
@@ -13,13 +13,16 @@ export function mergeGpxTexts(gpxTexts: string[]): string {
   const rootAttrs = new Map<string, string>();
   // 最初のtrkのメタデータ（trkseg以外の子要素）
   const trkMetaElements: string[] = [];
-  const trksegElements: string[] = [];
-  const rteElements: string[] = [];
+  const routeMetaElements: string[] = [];
+  const trkptElements: string[] = [];
+  const segmentExtensions: string[] = [];
+  const rootExtensions: string[] = [];
   const wptElements: string[] = [];
   const metadataElements: string[] = [];
 
   let creator = 'gpx-merge';
   let trkMetaCaptured = false;
+  let routeMetaCaptured = false;
 
   for (let i = 0; i < gpxTexts.length; i++) {
     const doc = parser.parseFromString(gpxTexts[i], 'application/xml');
@@ -71,7 +74,15 @@ export function mergeGpxTexts(gpxTexts: string[]): string {
           if (trkChild.nodeType !== 1) continue;
           const trkChildEl = trkChild as Element;
           if (trkChildEl.tagName === 'trkseg') {
-            trksegElements.push(nodeToString(trkChildEl, gpxEl));
+            for (const segmentChild of Array.from(trkChildEl.children)) {
+              if (segmentChild.tagName === 'trkpt') {
+                trkptElements.push(nodeToString(segmentChild, gpxEl));
+              } else if (segmentChild.tagName === 'extensions') {
+                for (const extension of Array.from(segmentChild.children)) {
+                  segmentExtensions.push(nodeToString(extension, gpxEl));
+                }
+              }
+            }
           } else if (!trkMetaCaptured) {
             // 最初のtrkのメタデータ要素を保持
             trkMetaElements.push(nodeToString(trkChildEl, gpxEl));
@@ -79,16 +90,35 @@ export function mergeGpxTexts(gpxTexts: string[]): string {
         }
         if (!trkMetaCaptured) trkMetaCaptured = true;
       } else if (tag === 'rte') {
-        rteElements.push(nodeToString(el, gpxEl));
+        for (const routeChild of Array.from(el.children)) {
+          if (routeChild.tagName === 'rtept') {
+            // rteptとtrkptは同じ点情報を持つ。子要素・属性を残して名前だけ変換する。
+            const point = doc.createElementNS(gpxEl.namespaceURI, 'trkpt');
+            for (const attr of Array.from(routeChild.attributes)) {
+              point.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+            }
+            for (const pointChild of Array.from(routeChild.childNodes)) {
+              point.appendChild(pointChild.cloneNode(true));
+            }
+            trkptElements.push(nodeToString(point, gpxEl));
+          } else if (!routeMetaCaptured) {
+            routeMetaElements.push(nodeToString(routeChild, gpxEl));
+          }
+        }
+        routeMetaCaptured = true;
       } else if (tag === 'wpt') {
         wptElements.push(nodeToString(el, gpxEl));
+      } else if (tag === 'extensions') {
+        for (const extension of Array.from(el.children)) {
+          rootExtensions.push(nodeToString(extension, gpxEl));
+        }
       }
     }
   }
 
   // namespace宣言を構築
   const nsDecls = Array.from(namespaces.entries())
-    .map(([name, value]) => `${name}="${value}"`)
+    .map(([name, value]) => `${name}="${escapeXmlAttr(value)}"`)
     .join('\n     ');
 
   // GPXドキュメントを構築
@@ -104,14 +134,24 @@ export function mergeGpxTexts(gpxTexts: string[]): string {
 
   for (const m of metadataElements) gpx += `  ${m}\n`;
   for (const w of wptElements) gpx += `  ${w}\n`;
-  for (const r of rteElements) gpx += `  ${r}\n`;
-  if (trksegElements.length > 0 || trkMetaElements.length > 0) {
+  const lineMetaElements = trkMetaElements.length > 0 ? trkMetaElements : routeMetaElements;
+  if (trkptElements.length > 0 || lineMetaElements.length > 0) {
     gpx += `  <trk>\n`;
-    for (const meta of trkMetaElements) gpx += `    ${meta}\n`;
-    for (const ts of trksegElements) gpx += `    ${ts}\n`;
+    for (const meta of lineMetaElements) gpx += `    ${meta}\n`;
+    if (trkptElements.length > 0) {
+      gpx += `    <trkseg>\n`;
+      for (const point of trkptElements) gpx += `      ${point}\n`;
+      if (segmentExtensions.length > 0) {
+        gpx += `      <extensions>${segmentExtensions.join('\n')}</extensions>\n`;
+      }
+      gpx += `    </trkseg>\n`;
+    }
     gpx += `  </trk>\n`;
   }
 
+  if (rootExtensions.length > 0) {
+    gpx += `  <extensions>${rootExtensions.join('\n')}</extensions>\n`;
+  }
   gpx += `</gpx>\n`;
   return gpx;
 }
@@ -137,14 +177,14 @@ function nodeToString(el: Element, gpxRoot: Element): string {
   // ルート要素のデフォルトnamespace宣言を子要素から除去
   const defaultNs = gpxRoot.getAttribute('xmlns');
   if (defaultNs) {
-    str = str.replaceAll(` xmlns="${defaultNs}"`, '');
+    str = str.replaceAll(` xmlns="${escapeXmlAttr(defaultNs)}"`, '');
   }
 
   // ルート要素のプレフィックス付きnamespace宣言を子要素から除去
   for (let i = 0; i < gpxRoot.attributes.length; i++) {
     const attr = gpxRoot.attributes[i];
     if (attr.name.startsWith('xmlns:')) {
-      str = str.replaceAll(` ${attr.name}="${attr.value}"`, '');
+      str = str.replaceAll(` ${attr.name}="${escapeXmlAttr(attr.value)}"`, '');
     }
   }
 

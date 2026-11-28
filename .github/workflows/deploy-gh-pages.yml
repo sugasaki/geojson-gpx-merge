@@ -31,9 +31,12 @@ jobs:
         with:
           node-version: 22
       - name: Install pnpm
-        run: npm install -g pnpm
+        run: |
+          PNPM_SPEC=$(node -p 'require("./package.json").packageManager')
+          npm install -g "$PNPM_SPEC"
+          pnpm --version
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm build
         env:

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { geojsonToGpx } from '@/utils/geojsonToGpx';
 import { GeoJSON } from '@/store/geojsonStore';
+import { gpxToGeojson } from '@/utils/gpxToGeojson';
 
 describe('geojsonToGpx', () => {
   it('LineStringをtrkとして出力する', () => {
@@ -35,6 +36,43 @@ describe('geojsonToGpx', () => {
     expect(gpx).toContain('<name>テスト地点</name>');
     expect(gpx).toContain('<type>Food</type>');
     expect(gpx).toContain('<ele>50</ele>');
+  });
+
+  it('複数FeatureとMultiLineStringを点の順番どおり1本のLineStringにする', async () => {
+    const fc: GeoJSON = {
+      type: 'FeatureCollection',
+      features: [
+        { type: 'Feature', properties: {}, geometry: {
+          type: 'LineString', coordinates: [[139, 35, 100], [140, 36, 200]],
+        } },
+        { type: 'Feature', properties: { name: 'CP' }, geometry: {
+          type: 'Point', coordinates: [140, 36, 200],
+        } },
+        { type: 'Feature', properties: {}, geometry: {
+          type: 'MultiLineString', coordinates: [[], [[141, 37]], [[142, 38, 400], [143, 39, 500]]],
+        } },
+      ],
+    };
+    const { gpx } = geojsonToGpx(fc);
+    const doc = new DOMParser().parseFromString(gpx, 'application/xml');
+    expect(doc.querySelector('parsererror')).toBeNull();
+    expect(doc.querySelectorAll('trk')).toHaveLength(1);
+    expect(doc.querySelectorAll('trkseg')).toHaveLength(1);
+    expect(doc.querySelectorAll('trkpt')).toHaveLength(5);
+    expect(doc.querySelectorAll('wpt')).toHaveLength(1);
+    const roundtrip = await gpxToGeojson(gpx);
+    const line = roundtrip?.features.find(f => f.geometry.type === 'LineString');
+    expect(line?.geometry.coordinates).toEqual([
+      [139, 35, 100], [140, 36, 200], [141, 37], [142, 38, 400], [143, 39, 500],
+    ]);
+  });
+
+  it('空のラインから空のトラック区間を作らない', () => {
+    const { gpx } = geojsonToGpx({ type: 'FeatureCollection', features: [
+      { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } },
+    ] });
+    expect(gpx).not.toContain('<trk>');
+    expect(gpx).not.toContain('<trkseg>');
   });
 
   it('XMLの特殊文字をエスケープする', () => {
